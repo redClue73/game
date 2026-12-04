@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Red Clue</title>
+<style>
+:root{--bg:#0e0c0d;--card:#1b1719;--paper:#e9dfc8;--ink:#2a221c;--red:#d2232a;--text:#efe9e1;--mute:#9d9290}
+html{background:#0e0c0d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(circle at 50% 0,#2a1517,var(--bg) 60%) fixed;color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif;line-height:2;min-height:100vh}
+#app{max-width:480px;margin:auto;padding:16px 16px 40px}
+#app>*{animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.logo{text-align:center;font:900 44px Georgia,serif;letter-spacing:3px;direction:ltr;margin-top:30px}
+.logo b{color:var(--red)}
+.thread{height:2px;background:var(--red);margin:6px 40px 20px;transform:rotate(-2deg);box-shadow:0 0 10px var(--red)}
+h2{font-size:20px;margin:10px 0}
+.sub{color:var(--mute);font-size:13px;text-align:center}
+.paper{background:var(--paper);color:var(--ink);border-radius:6px;padding:16px;margin:12px 0;box-shadow:0 8px 20px #0008;position:relative}
+.paper.stamp{border-right:6px solid var(--red)}
+.card{background:var(--card);border:1px solid #382e31;border-radius:12px;padding:14px;margin:10px 0}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--red);color:var(--red);border-radius:20px;padding:0 10px;margin-bottom:6px}
+button{display:block;width:100%;margin:9px 0;padding:13px;border-radius:12px;border:1px solid #43363a;background:var(--card);color:var(--text);font:inherit;cursor:pointer;text-align:right}
+.social{display:block;text-align:center;text-decoration:none;color:#fff;font-weight:bold;border-radius:12px;padding:14px;margin:10px 0}
+.yt{background:#d2232a}.tg{background:#229ed9}.ig{background:linear-gradient(90deg,#7b2ff7,#d62976,#fa7e1e)}
+.topbar{display:flex;justify-content:space-between;gap:8px}
+input{width:100%;padding:12px;margin:2px 0 8px;border-radius:12px;border:1px solid #43363a;background:var(--card);color:var(--text);font:inherit;text-align:right}
+input:focus{outline:2px solid var(--red)}
+button.topbtn{width:auto;margin:0;padding:6px 14px;font-size:13px;border-color:var(--red);border-radius:20px}
+#ad{position:fixed;bottom:10px;right:0;left:0;width:calc(100% - 32px);max-width:448px;margin:0 auto;background:linear-gradient(90deg,#8e1218,#d2232a);border:1px solid #ffcf66;text-align:center;font-weight:bold;font-size:14px;box-shadow:0 8px 24px #000;z-index:5;animation:pulse 2s infinite}
+@keyframes pulse{50%{transform:scale(1.025)}}
+#app.hasad{padding-bottom:100px}
+button.main{background:var(--red);border-color:var(--red);text-align:center;font-weight:bold}
+button.sel{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+button:disabled{opacity:.45}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px}
+.bar button{width:auto;margin:0;padding:6px 12px}
+.prog{flex:1;height:6px;background:#332a2c;border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two button{margin:0;text-align:center;font-size:13px}
+.photo{background:var(--paper);color:var(--ink);padding:6px;border-radius:4px;text-align:center;font-size:12px}
+.photo svg,.photo img{width:100%;display:block;border-radius:3px}
+#toast{position:fixed;bottom:18px;right:16px;left:16px;max-width:448px;margin:auto;background:var(--paper);color:var(--ink);border-right:6px solid var(--red);border-radius:8px;padding:12px;box-shadow:0 6px 30px #000;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+/* ====== تنظیمات تو ======
+   عکس: فایل را کنار index.html در پوشه images بگذار و مسیرش را بنویس. اگر خالی باشد نقاشی داخلی نمایش داده می‌شود.
+   صدا: بعداً مسیر فایل را در music بنویس (مثلاً "audio/theme.mp3"). */
+const CONFIG = {
+  prize: "",        // مبلغ جایزه، مثلاً "۵۰۰ هزار تومان"
+  deadline: "",     // مهلت مسابقه، مثلاً "۳۰ آذر"
+  telegramLink: "https://t.me/Amir_mi_0",  // ارسال نتیجه‌ی مسابقه
+  videoLink: "",    // لینک ویدیوی همین پرونده
+  channelLink: "https://youtube.com/@redclue-73",
+  instagramLink: "https://www.instagram.com/redclue_0",
+  music: "",
+  images: { airport:"", missing:"", spain:"", home:"", agent:"", detective:"", board:"", reveal:"", before:"", after:"" }
+};
+
+/* ====== پرونده‌ها: برای هر ویدیو یک شیء جدید به این آرایه اضافه کن ====== */
+const CASES = [{
+ id:"001", title:"پسری که برگشت", place:"سن‌آنتونیو، تگزاس",
+ warn:"این پرونده درباره‌ی خانواده‌ای واقعی است که پسرشان هنوز پیدا نشده. گفت‌وگوها «بازسازی داستانی» هستند و تصویرها نقاشی‌اند، نه عکس افراد واقعی.",
+ steps:[
+ {type:"story", name:"فرودگاه", img:"airport", icon:"✈️", pages:[
+   "<b>۱۸ اکتبر ۱۹۹۷.</b> فرودگاه سن‌آنتونیو. خانواده‌ای با دل‌شوره و امید منتظرند.",
+   "سه سال و چهار ماه پیش، پسر سیزده‌ساله‌شان ناپدید شد. و حالا از کشوری دیگر خبر رسیده: «پیداش کردیم.»",
+   "نوجوانی با سرِ پایین از در بیرون می‌آید. خانواده بغلش می‌کند.<br><br><b>ولی چیزی درست نیست...</b>"]},
+ {type:"search", name:"روز ناپدید شدن", img:"missing", icon:"📌", intro:"پرونده‌ی ۱۹۹۴ را باز کن. همه‌ی مدارک را بخوان.", items:[
+   ["📅 تاریخ","۱۳ ژوئن ۱۹۹۴. نیکلاس بارکلی، ۱۳ ساله، در راه برگشت از بسکتبال ناپدید شد."],
+   ["📞 آخرین تماس","گزارش‌ها می‌گویند به خانه زنگ زد تا کسی دنبالش برود، اما کسی نرفت."],
+   ["👁️ مشخصات","چشم آبی، موی روشن، فاصله بین دندان‌های جلو."],
+   ["✒️ خالکوبی‌ها","حرف J روی شانه چپ، T روی دست چپ، L و N روی قوزک چپ."],
+   ["🕳️ سرنخ‌ها","نه شاهد قطعی، نه تماس باج‌خواهی، نه رد روشن."]]},
+ {type:"search", name:"تماس از اسپانیا", img:"spain", icon:"☎️", intro:"اکتبر ۱۹۹۷، شهر لینارس.", items:[
+   ["☎️ تماس","صدایی که خود را مسئول معرفی می‌کند: «پسری آمریکایی اینجاست؛ شاید گمشده‌ی شما باشد.»"],
+   ["🗣️ ادعای پسر","می‌گوید از دست یک شبکه‌ی ربایش و آزار فرار کرده است."],
+   ["⚖️ قاضی","قاضی محلی در ابتدا قانع نمی‌شود."],
+   ["🖼️ آلبوم عکس","پسر اعضای خانواده را در عکس‌هایی که خواهر آورده درست نشان می‌دهد. خواهر باور می‌کند."]]},
+ {type:"compare", name:"دو چهره", intro:"عکس قدیمی و پسر برگشته را مقایسه کن. روی هر ویژگی که <b>فرق جدی</b> دارد بزن.",
+   options:[["رنگ چشم",1],["رنگ مو و ریشه‌ی آن",1],["سایه‌ی ریش",1],["شکل گوش",1],["فاصله‌ی دندان‌ها",0],["رنگ زمینه‌ی عکس",0]],
+   done:"چشم آبی قهوه‌ای شده، ریشه‌ی مو تیره است، چهره مسن‌تر است و گوش‌ها فرق دارند. فاصله‌ی دندان‌ها اما شبیه است!"},
+ {type:"quiz", name:"مصاحبه", img:"home", icon:"🗣️", tag:"بازسازی داستانی", list:[
+   {q:"تو خانه از او درباره‌ی تغییر چشم‌هایش می‌پرسی. می‌گوید: «آن‌جا بلاهایی سرم آوردند.» بهترین واکنش؟",a:["حرفش را ثبت می‌کنم و دنبال مدرک مستقل می‌گردم","قبول می‌کنم؛ سؤال بیشتر بی‌رحمی است","همان‌جا او را دروغگو می‌خوانم"],ok:0,why:"ادعای دردناک را باید محترمانه شنید، اما جای مدرک را نمی‌گیرد."},
+   {q:"کدام نشانه در حرف زدنش بیشتر مشکوک است؟",a:["آرام حرف می‌زند","لهجه‌ی اروپایی دارد، درحالی‌که باید در تگزاس بزرگ شده باشد","کم حرف می‌زند"],ok:1,why:"گزارش شده روان‌پزشک قانونی لهجه را به احتمال زیاد فرانسوی یا اسپانیایی دانست."},
+   {q:"طبق یک گزارش، چه چیزی در قبض تلفن خانه‌ی خواهر دیده شد؟",a:["هیچ تماسی نبود","حدود ۱۷۰۰ دلار تماس با فرانسه، اسپانیا و نقاط دیگر","فقط تماس با مدرسه"],ok:1,why:"تماس‌های دور و پرهزینه سرنخ مهمی است (طبق یک گزارش)."}]},
+ {type:"board", name:"تخته‌ی نخ قرمز", intro:"مأمور FBI، نانسی فیشر، تردید دارد. هر ادعا را با تناقضش وصل کن.",
+   pairs:[["نیکلاس چشم‌آبی بود","پسر چشم قهوه‌ای دارد"],["در تگزاس بزرگ شده","لهجه‌ی اروپایی دارد"],["باید حدود ۱۶ ساله باشد","مسن‌تر به نظر می‌رسد"],["موی نیکلاس روشن بود","موی تیره‌ی رنگ‌شده"]]},
+ {type:"ears", name:"کارآگاه و گوش‌ها", intro:"چارلی پارکر، بازپرس خصوصی، می‌داند رنگ مو عوض می‌شود، اما شکل گوش به این سادگی نه. کدام گوش با <b>عکس قدیمی</b> یکی است؟", ok:2,
+   done:"پارکر با مقایسه‌ی گوش‌ها مطمئن شد این پسر، آن کودک نیست و موضوع را پیگیری کرد."},
+ {type:"quiz", name:"راه اثبات", img:"agent", icon:"⚖️", list:[
+   {q:"پسر حاضر نیست داوطلبانه خون و اثر انگشت بدهد. چه می‌کنی؟",a:["مخفیانه وسایلش را برمی‌دارم","از دادگاه حکم می‌گیرم","پرونده را می‌بندم"],ok:1,why:"FBI با حکم دادگاه نمونه‌ی خون و اثر انگشت گرفت."}]},
+ {type:"finger", name:"اثر انگشت", intro:"اثر انگشت گرفته‌شده را با بایگانی اینترپل تطبیق بده. سه نمونه را پشت‌سرهم درست پیدا کن.", rounds:3},
+ {type:"quiz", name:"او کیست؟", img:"detective", icon:"❓", list:[
+   {q:"اثر انگشت در اینترپل ثبت شده. با تمام مدارک، کدام نتیجه درست است؟",a:["او نیکلاس است و فقط تغییر کرده","مردی بزرگسال از اروپا با سابقه‌ی جعل هویت","یک نوجوان اسپانیایی که حافظه‌اش را از دست داده"],ok:1,why:"او فردریک بوردن، فرانسوی ۲۳ ساله بود."}]},
+ {type:"story", name:"آفتاب‌پرست", img:"reveal", icon:"🦎", pages:[
+   "نام او <b>فردریک پیر بوردن</b> بود؛ مردی که به خاطر جا زدن خود به‌جای دیگران «آفتاب‌پرست» لقب گرفت.",
+   "طبق گزارش‌ها در لینارس باید ثابت می‌کرد نوجوان است. پس خود را جای یک کودک گمشده گذاشت."]},
+ {type:"order", name:"بازسازی نقشه", intro:"مراحل فریب تا افشا را <b>به ترتیب</b> انتخاب کن.",
+   list:["تماس با ظاهر یک فرد مسئول","به دست آوردن اطلاعات کودک گمشده","تغییر ظاهر: رنگ مو و خالکوبی","دیدار با خواهر در اسپانیا","ورود به آمریکا","افشا با اثر انگشت"]},
+ {type:"end", name:"پایان پرونده", pages:[
+   "بوردن در ۱۹۹۸ به جرم‌های مربوط به گذرنامه/مدارک جعلی و شهادت دروغ اعتراف کرد و به <b>۶ سال زندان</b> محکوم شد.",
+   "او بعدها ادعا کرد خانواده حقیقت را می‌دانستند. <b>🔶 تأییدنشده:</b> هیچ دادگاهی چنین چیزی را ثابت نکرده و حرف‌های خود او ضدونقیض بود.",
+   "🕯️ <b>نیکلاس بارکلی هنوز پیدا نشده است.</b> این مهم‌ترین بخش پرونده است."]}
+ ]
+}];
+
+/* ====== ذخیره و ابزار ====== */
+const KEY="redclue_v1", $=id=>document.getElementById(id), app=$("app");
+let S={cases:{}};
+try{ S=JSON.parse(localStorage.getItem(KEY))||S; }catch(e){}
+const store=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
+let C, P, toastTimer, music;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function toast(t){ const e=$("toast"); e.innerHTML=t; e.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>e.style.display="none",3500); }
+function el(tag,cls,html,parent=app){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; parent.appendChild(e); return e; }
+function btn(t,f,cls,parent){ const b=el("button",cls,t,parent); b.onclick=()=>{ playMusic(); f(b); }; return b; }
+function playMusic(){ if(!CONFIG.music||music) return; music=new Audio(CONFIG.music); music.loop=true; music.volume=.4; music.play().catch(()=>music=null); }
+function clear(){ app.innerHTML=""; app.className=""; $("ad")&&$("ad").remove(); $("toast").style.display="none"; scrollTo(0,0); }
+function wrong(msg){ P.mistakes++; store(); if(navigator.vibrate) navigator.vibrate(120); toast("❌ "+(msg||"این‌طور نیست. دوباره دقت کن.")); }
+
+/* ====== تصویرها (نقاشی داخلی) ====== */
+function art(key,icon){
+ if(CONFIG.images[key]) return `<img src="${CONFIG.images[key]}" style="width:100%;border-radius:10px">`;
+ return `<svg viewBox="0 0 320 150" width="100%"><rect width="320" height="150" rx="10" fill="#191416"/>
+ <path d="M0 115H320V150H0z" fill="#281e1f"/><circle cx="160" cy="62" r="55" fill="#d2232a" opacity=".13"/>
+ <path d="M10 20L90 55L160 28L250 70L312 30" stroke="#d2232a" fill="none" stroke-width="1.5"/>
+ <circle cx="90" cy="55" r="4" fill="#d2232a"/><circle cx="250" cy="70" r="4" fill="#d2232a"/>
+ <text x="160" y="90" font-size="64" text-anchor="middle">${icon||"🔎"}</text></svg>`;
+}
+function ear(type){
+ const inner=["M48 35Q70 45 55 62Q45 70 52 82","M52 30Q35 50 62 55Q70 70 48 78","M45 40Q72 30 66 58Q50 55 55 76","M55 35Q45 55 58 85"][type];
+ const outer=["M30 90Q15 15 55 12Q95 15 80 60Q65 80 62 100Q45 115 30 90","M32 92Q10 30 50 10Q100 5 82 55Q72 70 55 98Q38 110 32 92","M28 85Q18 10 60 14Q92 22 78 62Q74 92 55 106Q30 108 28 85","M36 90Q20 25 55 18Q85 20 76 60Q68 75 65 105Q50 118 36 90"][type];
+ return `<svg viewBox="0 0 100 125" width="100%"><rect width="100" height="125" fill="#d8cbb0"/><path d="${outer}" fill="#d9a583" stroke="#6e4636" stroke-width="3"/><path d="${inner}" fill="none" stroke="#6e4636" stroke-width="4"/></svg>`;
+}
+function face(after){
+ const key=after?"after":"before"; if(CONFIG.images[key]) return `<img src="${CONFIG.images[key]}">`;
+ return `<svg viewBox="0 0 120 140"><rect width="120" height="140" fill="${after?"#8d9a9b":"#a99f8b"}"/>
+ <path d="M15 140Q60 85 105 140" fill="${after?"#34363d":"#6b3d3d"}"/>
+ <ellipse cx="29" cy="70" rx="${after?9:6}" ry="${after?10:14}" fill="#d8a180"/><ellipse cx="91" cy="70" rx="${after?9:6}" ry="${after?10:14}" fill="#d8a180"/>
+ <ellipse cx="60" cy="67" rx="31" ry="38" fill="#e6b594"/>
+ <path d="M28 62Q22 22 62 24Q99 25 92 62Q82 38 60 42Q40 38 28 62" fill="${after?"#b9944f":"#c9a366"}"/>
+ ${after?'<path d="M36 41Q60 27 84 42" stroke="#2b1c12" stroke-width="5" fill="none"/>':""}
+ <circle cx="48" cy="66" r="5" fill="${after?"#4a2a15":"#3d86c6"}"/><circle cx="72" cy="66" r="5" fill="${after?"#4a2a15":"#3d86c6"}"/>
+ ${after?'<path d="M38 83Q60 115 82 83Q75 104 60 106Q45 104 38 83" fill="#4a352b" opacity=".45"/>':""}
+ <path d="M47 87Q60 96 73 87Z" fill="#fff" stroke="#8a4b40"/><path d="M60 87v5" stroke="#8a4b40" stroke-width="2"/></svg>`;
+}
+function print(seed){
+ let r=seed*9301+7; const R=()=>(r=(r*9301+49297)%233280)/233280;
+ const cx=40+R()*20, cy=45+R()*30; let p="";
+ for(let i=1;i<9;i++){ const w=i*5, k=(R()-.5)*14; p+=`<path d="M${cx-w} ${cy+w*1.2}Q${cx-w+k} ${cy-w*1.5} ${cx+k} ${cy-w}T${cx+w} ${cy+w*(R()+.3)}" />`; }
+ return `<svg viewBox="0 0 100 120" width="100%"><rect width="100" height="120" fill="#e9dfc8"/><g fill="none" stroke="#33282a" stroke-width="1.8">${p}</g></svg>`;
+}
+
+/* ====== منو ====== */
+function home(){
+ clear();
+ const top=el("div","topbar");
+ btn(S.user?"👤 "+esc(S.user.name):"👤 ساخت حساب",S.user?profile:editProfile,"topbtn",top);
+ btn("📬 ارتباط با ما",contact,"topbtn",top);
+ el("div","logo","<b>RED</b> CLUE"); el("div","thread"); el("div","sub","پرونده‌ها را تو حل کن");
+ showAd();
+ el("h2","","🗂️ بایگانی");
+ CASES.forEach(c=>{ const p=S.cases[c.id];
+  const status=!p?"باز نشده":p.finished?"حل‌شده · "+p.rank:`مرحله ${p.step+1} از ${c.steps.length}`;
+  btn(`<span class="tag">پرونده ${c.id}</span><br><b>${c.title}</b><br><small>${c.place} · ${status}</small>`,()=>openCase(c));
+ });
+ btn("🔒 پرونده‌ی ۰۰۲ — با ویدیوی بعدی",()=>{}).disabled=true;
+}
+/* ====== حساب کاربری (فقط روی همین دستگاه ذخیره می‌شود) ====== */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const enDigits=t=>t.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function field(label,value,mode){ el("label","",label); const i=el("input"); i.value=value||""; i.maxLength=60; if(mode) i.inputMode=mode; return i; }
+function editProfile(){
+ clear(); const u=S.user||{};
+ el("h2","",S.user?"✏️ ویرایش حساب":"👤 ساخت حساب کارآگاه");
+ el("div","card","اطلاعات فقط روی گوشی خودت ذخیره می‌شود و جایی ارسال نمی‌شود.");
+ const name=field("نام یا لقب *",u.name), age=field("سن *",u.age,"numeric"), city=field("شهر *",u.city), mail=field("ایمیل (اختیاری)",u.email,"email");
+ mail.dir="ltr";
+ btn("✅ ذخیره",()=>{
+  const n=name.value.trim(), a=Number(enDigits(age.value.trim())), c=city.value.trim(), m=mail.value.trim();
+  if(n.length<2) return toast("نام را وارد کن (حداقل ۲ حرف).");
+  if(!Number.isInteger(a)||a<5||a>110) return toast("سن را درست وارد کن.");
+  if(c.length<2) return toast("شهر را وارد کن.");
+  if(m&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return toast("ایمیل درست نیست. می‌توانی خالی بگذاری.");
+  S.user={name:n,age:a,city:c,email:m}; store(); profile();
+ },"main");
+ btn("↩️ بازگشت",S.user?profile:home);
+}
+function profile(){
+ if(!S.user) return editProfile();
+ clear(); const u=S.user, done=CASES.filter(c=>S.cases[c.id]&&S.cases[c.id].finished);
+ el("h2","","🪪 کارت کارآگاه");
+ el("div","paper stamp",`<b>${esc(u.name)}</b><br>سن: ${u.age}<br>شهر: ${esc(u.city)}${u.email?`<br>ایمیل: <span dir="ltr">${esc(u.email)}</span>`:""}`);
+ el("div","card",`پرونده‌های حل‌شده: <b>${done.length} از ${CASES.length}</b>`+done.map(c=>`<br>${c.title} — ${S.cases[c.id].rank}`).join(""));
+ btn("✏️ ویرایش اطلاعات",editProfile);
+ btn("🗑️ حذف حساب",()=>{ if(confirm("اطلاعات حساب حذف شود؟")){ delete S.user; store(); home(); } });
+ btn("↩️ بایگانی",home,"main");
+}
+function contact(){
+ clear(); el("div","logo","<b>RED</b> CLUE"); el("div","thread");
+ el("h2","","📬 ارتباط با ما");
+ el("div","paper stamp","پرونده‌های جدید و ویدیوها را در Red Clue دنبال کن. نظرت درباره‌ی بازی را هم برایمان بنویس.");
+ link("▶️ کانال یوتیوب<br><small dir='ltr'>@redclue-73</small>",CONFIG.channelLink,"social yt");
+ link("📸 پیج اینستاگرام<br><small dir='ltr'>@redclue_0</small>",CONFIG.instagramLink,"social ig");
+ btn("↩️ بازگشت",home);
+}
+function link(t,url,cls){ const a=el("a",cls,t); a.href=url; a.target="_blank"; a.rel="noopener"; return a; }
+/* ====== مسابقه ====== */
+function showAd(){
+ app.className="hasad";
+ const b=btn("🏆 اولین حل بی‌اشتباه، برنده‌ی جایزه‌ی نقدی!<br><small>برای دیدن شرایط بزن</small>",contest,"",document.body); b.id="ad";
+}
+function contest(){
+ clear(); el("h2","","🏆 مسابقه‌ی Red Clue");
+ el("div","paper stamp",`اولین کسی باش که پرونده‌ی <b>«${CASES[0].title}»</b> را با کمک ویدیوی یوتیوب <b>بدون اشتباه</b> حل می‌کند و نتیجه را برای ما می‌فرستد.<br>💰 جایزه: <b>${CONFIG.prize||"نقدی (مبلغ در پیج اعلام می‌شود)"}</b><br>⏳ مهلت: <b>${CONFIG.deadline||"در پیج اعلام می‌شود"}</b>`);
+ el("div","card","<b>شرایط</b><br>۱. بدون هیچ اشتباه و بدون استفاده از راهنما<br>۲. پیش از بازی حساب کارآگاه بساز<br>۳. از «گواهی حل» اسکرین‌شات یا فیلم بگیر و در تلگرام بفرست<br>۴. برنده بر اساس زمان رسیدن پیام و پس از بررسی اعلام می‌شود<br>۵. شرکت رایگان است؛ افراد زیر ۱۸ سال با اجازه‌ی والدین<br>۶. رمز یا اطلاعات کارت بانکی را برای کسی نفرست");
+ link("▶️ دیدن ویدیو",CONFIG.videoLink||CONFIG.channelLink,"social yt");
+ link("✈️ ارسال نتیجه در تلگرام",CONFIG.telegramLink,"social tg");
+ btn("📂 شروع پرونده",()=>openCase(CASES[0]),"main"); btn("↩️ بازگشت",home);
+}
+function openCase(c){
+ C=c; P=S.cases[c.id]; clear();
+ el("h2","","پرونده "+c.id+": "+c.title); el("div","paper stamp",c.warn);
+ if(P&&!P.finished) btn("▶️ ادامه",run,"main");
+ btn(P?"🔄 شروع از اول":"📂 باز کردن پرونده",()=>{ S.tries=S.tries||{}; S.tries[c.id]=(S.tries[c.id]||0)+1; P=S.cases[c.id]={step:0,sub:0,mistakes:0,hints:3,attempt:S.tries[c.id]}; store(); run(); },P&&!P.finished?"":"main");
+ if(P&&P.finished) btn("🏆 دیدن نتیجه",result);
+ btn("↩️ بایگانی",home);
+}
+function next(){ P.step++; P.sub=0; store(); run(); }
+function header(st){
+ clear();
+ const bar=el("div","bar"); btn("🏠",home,"",bar);
+ el("div","prog",`<i style="width:${P.step/C.steps.length*100}%"></i>`,bar);
+ el("span","",`❌ ${P.mistakes}`,bar);
+ el("h2","",`${P.step+1}. ${st.name}`);
+ if(st.intro) el("div","card",st.intro);
+}
+function run(){
+ if(P.step>=C.steps.length) return result();
+ const st=C.steps[P.step]; header(st); TYPES[st.type](st);
+}
+function hint(fn){ const b=btn(`💡 راهنما (${P.hints})`,()=>{ if(P.hints<1) return toast("راهنما تمام شده."); P.hints--; store(); b.innerHTML=`💡 راهنما (${P.hints})`; fn(); }); }
+function finishStep(text){ if(text) el("div","paper stamp","🔴 <b>سرنخ قرمز:</b> "+text); const b=btn("ادامه ←",next,"main"); b.scrollIntoView({behavior:"smooth",block:"end"}); }
+
+/* ====== انواع مرحله ====== */
+const TYPES={
+ story(st){
+  if(st.img) el("div","",art(st.img,st.icon));
+  el("div","paper",st.pages[P.sub]);
+  btn("ادامه ←",()=>{ if(++P.sub>=st.pages.length) next(); else {store();run();} },"main");
+ },
+ end(st){ TYPES.story(st); },
+ search(st){
+  el("div","",art(st.img,st.icon)); const seen=new Set();
+  st.items.forEach(([t,body],i)=>btn(t,b=>{ if(seen.has(i)) return; seen.add(i); b.innerHTML=`<b>${t}</b><br>${body}`; b.classList.add("sel"); if(seen.size===st.items.length) finishStep(); }));
+ },
+ compare(st){
+  const g=el("div","two"); el("div","photo",face(false)+"عکس ۱۹۹۴",g); el("div","photo",face(true)+"پسرِ
