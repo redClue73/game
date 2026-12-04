@@ -261,4 +261,61 @@ const TYPES={
   st.items.forEach(([t,body],i)=>btn(t,b=>{ if(seen.has(i)) return; seen.add(i); b.innerHTML=`<b>${t}</b><br>${body}`; b.classList.add("sel"); if(seen.size===st.items.length) finishStep(); }));
  },
  compare(st){
-  const g=el("div","two"); el("div","photo",face(false)+"عکس ۱۹۹۴",g); el("div","photo",face(true)+"پسرِ
+  const g=el("div","two"); el("div","photo",face(false)+"عکس ۱۹۹۴",g); el("div","photo",face(true)+"پسرِ ۱۹۹۷",g);
+  const box=el("div","two"); box.style.marginTop="12px"; let left=st.options.filter(o=>o[1]).length; const map=[];
+  shuffle(st.options).forEach(([t,ok])=>{ const b=btn(t,b=>{ if(!ok) return wrong("این مورد تفاوت جدی نیست."); b.classList.add("sel"); b.disabled=true; if(--left===0) finishStep(st.done); },"",box); map.push([b,ok]); });
+  hint(()=>{ const m=map.find(([b,ok])=>ok&&!b.disabled); if(m) m[0].click(); });
+ },
+ quiz(st){
+  const q=st.list[P.sub]; if(st.img) el("div","",art(st.img,st.icon)); if(st.tag) el("span","tag",st.tag);
+  el("div","paper",q.q); const wr=[]; let done=false;
+  shuffle(q.a.map((t,i)=>[t,i])).forEach(([t,i])=>{ const b=btn(t,b=>{ if(done) return; if(i!==q.ok){ b.disabled=true; return wrong(); }
+    done=true; b.classList.add("sel"); el("div","paper stamp",q.why);
+    btn("ادامه ←",()=>{ if(++P.sub>=st.list.length) next(); else {store();run();} },"main").scrollIntoView({behavior:"smooth",block:"end"}); }); if(i!==q.ok) wr.push(b); });
+  hint(()=>{ const b=wr.find(b=>!b.disabled); if(b&&!done) b.disabled=true; });
+ },
+ board(st){
+  const g=el("div","two"), L=el("div","",null,g), R=el("div","",null,g); let pick=null,left=st.pairs.length; const lb={},rb={};
+  shuffle(st.pairs.map((p,i)=>i)).forEach(i=>{ lb[i]=btn(st.pairs[i][0],b=>{ Object.values(lb).forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); pick=i; },"",L); lb[i].style.minHeight="86px"; lb[i].style.marginBottom="10px"; });
+  shuffle(st.pairs.map((p,i)=>i)).forEach(i=>{ rb[i]=btn(st.pairs[i][1],()=>{ if(pick===null) return toast("اول یک مورد از ستون راست انتخاب کن."); if(pick!==i) return wrong("نخ پاره شد! این دو به هم ربط ندارند.");
+    [lb[i],rb[i]].forEach(x=>{x.disabled=true;x.style.background="#5a1518";x.style.opacity=1}); lb[i].classList.remove("sel"); pick=null; toast("🧵 نخ قرمز وصل شد"); if(--left===0) finishStep("چهار تناقض کنار هم؛ حالا باید هویت را علمی بررسی کرد."); },"",R); rb[i].style.minHeight="86px"; rb[i].style.marginBottom="10px"; });
+ },
+ ears(st){
+  const ref=el("div","photo",ear(st.ok)+"گوش در عکس قدیمی"); ref.style.width="45%"; ref.style.margin="0 auto 14px";
+  const g=el("div","two"); const wr=[]; let done=false;
+  shuffle([0,1,2,3]).forEach((t,n)=>{ const b=btn(ear(t)+"نمونه "+(n+1),b=>{ if(done) return; if(t!==st.ok){b.disabled=true;return wrong("خط‌های داخل گوش را دقیق مقایسه کن.");}
+    done=true; b.classList.add("sel"); finishStep(st.done); },"",g); if(t!==st.ok) wr.push(b); });
+  el("div","sub","توجه: تصویرها بازسازی بازی هستند.");
+  hint(()=>{ const b=wr.find(b=>!b.disabled); if(b) b.disabled=true; });
+ },
+ finger(st){
+  const target=1+(Math.random()*9000|0);
+  el("div","sub",`تطبیق ${P.sub+1} از ${st.rounds}`);
+  const ref=el("div","photo",print(target)+"نمونه‌ی گرفته‌شده"); ref.style.width="42%"; ref.style.margin="0 auto 14px";
+  const g=el("div","two"); const wr=[]; let done=false;
+  shuffle([target,target+13,target+57,target+101]).forEach(s=>{ const b=btn(print(s),b=>{ if(done) return; if(s!==target){b.disabled=true;return wrong("خطوط یکی نیستند.");}
+    done=true; b.classList.add("sel"); if(++P.sub>=st.rounds){ P.sub=st.rounds-1; finishStep("تطابق تأیید شد. اینترپل یک نام دیگر دارد..."); } else { store(); setTimeout(()=>{ if(done&&b.isConnected) run(); },600); } },"",g); if(s!==target) wr.push(b); });
+  hint(()=>{ const b=wr.find(b=>!b.disabled); if(b) b.disabled=true; });
+ },
+ order(st){
+  let n=0; const out=el("div","paper","— ترتیب تو —"); const map=[];
+  shuffle(st.list.map((t,i)=>[t,i])).forEach(([t,i])=>{ map[i]=btn(t,b=>{ if(i!==n) return wrong("هنوز نوبت این مرحله نیست."); if(!n) out.innerHTML=""; el("div","",`${i+1}. ${t}`,out); b.remove(); if(++n===st.list.length) finishStep("نقشه کامل بازسازی شد."); }); });
+  hint(()=>{ if(n<st.list.length) map[n].click(); });
+ }
+};
+function result(){
+ const m=P.mistakes; P.rank= m<=2?"🥇 کارآگاه ارشد": m<=6?"🥈 بازپرس":"🥉 کارآموز"; P.finished=true; P.date=P.date||new Date().toLocaleString("fa-IR"); store();
+ clear(); el("div","",art("reveal","🔴")); el("h2","","پرونده بسته شد");
+ el("div","paper stamp",`${S.user?"کارآگاه "+esc(S.user.name)+"<br>":""}رتبه: <b>${P.rank}</b><br>اشتباه‌ها: ${m}<br>راهنمای باقی‌مانده: ${P.hints}`);
+ if(m===0&&P.hints===3){
+  el("div","paper stamp",`🏆 <b>گواهی حل بی‌اشتباه</b><br>پرونده ${C.id}: ${C.title}<br>کارآگاه: ${S.user?esc(S.user.name)+" — "+esc(S.user.city):"(حساب ساخته نشده)"}<br>دفعه‌ی تلاش: ${P.attempt||1}<br>زمان حل: ${P.date}`);
+  link("✈️ از گواهی عکس بگیر و در تلگرام بفرست",CONFIG.telegramLink,"social tg");
+ }
+ el("div","card","سؤال آخر: <b>ما تا کجا حاضریم به یک دروغ شیرین اعتماد کنیم؟</b>");
+ if(CONFIG.channelLink) btn("▶️ تماشای ویدیوی پرونده در Red Clue",()=>location.href=CONFIG.channelLink,"main");
+ btn("↩️ بایگانی",home,"main");
+}
+home();
+</script>
+</body>
+</html>
