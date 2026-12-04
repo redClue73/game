@@ -170,7 +170,7 @@ function home(){
   const status=!p?"باز نشده":p.finished?"حل‌شده · "+p.rank:`مرحله ${p.step+1} از ${c.steps.length}`;
   btn(`<span class="tag">پرونده ${c.id}</span><br><b>${c.title}</b><br><small>${c.place} · ${status}</small>`,()=>openCase(c));
  });
- btn("🔒 پرونده‌ی ۰۰۲ — با ویدیوی بعدی",()=>{}).disabled=true;
+ btn(`🔒 پرونده‌ی ${String(CASES.length+1).padStart(3,"0")} — با ویدیوی بعدی`,()=>{}).disabled=true;
 }
 /* ====== حساب کاربری (فقط روی همین دستگاه ذخیره می‌شود) ====== */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -315,7 +315,34 @@ function result(){
  if(CONFIG.channelLink) btn("▶️ تماشای ویدیوی پرونده در Red Clue",()=>location.href=CONFIG.channelLink,"main");
  btn("↩️ بایگانی",home,"main");
 }
+/* ====== دریافت پرونده‌های جدید از اینترنت (بدون خارج شدن از برنامه) ====== */
+const UPDATE_URL="https://redclue73.github.io/game/cases.json", CACHE="redclue_cases";
+function applyUpdate(text){
+ try{
+  const d=JSON.parse(text);
+  Object.entries(d.config||{}).forEach(([k,v])=>{ if(k in CONFIG && v) CONFIG[k]=v; });
+  (d.cases||[]).forEach(c=>{
+   if(!c.id||!c.title||!Array.isArray(c.steps)||!c.steps.every(t=>TYPES[t.type])) return;
+   const i=CASES.findIndex(x=>x.id===c.id); if(i<0) CASES.push(c); else CASES[i]=c;
+  });
+  return true;
+ }catch(e){ return false; }
+}
+let cached=null;
+try{ cached=localStorage.getItem(CACHE); }catch(e){}
+if(cached) applyUpdate(cached);
 home();
+async function checkUpdate(){
+ try{
+  const r=await fetch(UPDATE_URL+"?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok) return;
+  const text=await r.text(); if(text===cached) return;
+  const before=CASES.length; if(!applyUpdate(text)) return;
+  cached=text; try{ localStorage.setItem(CACHE,text); }catch(e){}
+  if(app.querySelector(".logo")&&app.querySelector(".topbar")){ home(); if(CASES.length>before) toast("🔴 پرونده‌ی جدید رسید!"); }
+ }catch(e){ /* بدون اینترنت: بازی با پرونده‌های موجود ادامه می‌دهد */ }
+}
+checkUpdate();
 </script>
 </body>
 </html>
