@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Red Clue</title>
-<style>
+<style id="css">
 :root{--bg:#0e0c0d;--card:#1b1719;--paper:#e9dfc8;--ink:#2a221c;--red:#d2232a;--text:#efe9e1;--mute:#9d9290}
 html{background:#0e0c0d}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -47,7 +47,7 @@ button:disabled{opacity:.45}
 <body>
 <div id="app"></div>
 <div id="toast"></div>
-<script>
+<script type="text/plain" id="builtin">
 /* ====== تنظیمات تو ======
    عکس: فایل را کنار index.html در پوشه images بگذار و مسیرش را بنویس. اگر خالی باشد نقاشی داخلی نمایش داده می‌شود.
    صدا: بعداً مسیر فایل را در music بنویس (مثلاً "audio/theme.mp3"). */
@@ -171,6 +171,7 @@ function home(){
   btn(`<span class="tag">پرونده ${c.id}</span><br><b>${c.title}</b><br><small>${c.place} · ${status}</small>`,()=>openCase(c));
  });
  btn(`🔒 پرونده‌ی ${String(CASES.length+1).padStart(3,"0")} — با ویدیوی بعدی`,()=>{}).disabled=true;
+ el("div","sub","نسخه "+window.RC_VERSION);
 }
 /* ====== حساب کاربری (فقط روی همین دستگاه ذخیره می‌شود) ====== */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -343,6 +344,37 @@ async function checkUpdate(){
  }catch(e){ /* بدون اینترنت: بازی با پرونده‌های موجود ادامه می‌دهد */ }
 }
 checkUpdate();
+window.RC_OK=true;
+</script>
+<script>
+(function(){
+ var BUILTIN=1, URL_APP="https://redclue73.github.io/game/app.json";
+ function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+ function set(k,v){ try{ v===null?localStorage.removeItem(k):localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+ function parse(t){ try{ var d=JSON.parse(t); return d&&typeof d.version==="number"&&typeof d.js==="string"&&typeof d.css==="string"?d:null; }catch(e){ return null; } }
+ function run(code){ var s=document.createElement("script"); s.textContent=code; document.body.appendChild(s); }
+ var up=parse(get("rc_app")), bad=Number(get("rc_bad")||0);
+ /* اگر دفعه‌ی قبل نسخه‌ی دانلودی گیر کرده بود، کنارش بگذار */
+ if(up && Number(get("rc_trying"))===up.version){ bad=up.version; set("rc_bad",String(bad)); set("rc_app",null); set("rc_trying",null); up=null; }
+ if(up && (up.version<=BUILTIN || up.version===bad)) up=null;
+ window.RC_VERSION=up?up.version:BUILTIN;
+ if(up){
+  set("rc_trying",String(up.version));
+  var base=document.getElementById("css"), old=base.textContent; base.textContent=up.css;
+  run(up.js);
+  set("rc_trying",null);
+  if(!window.RC_OK){ set("rc_bad",String(up.version)); set("rc_app",null); location.reload(); return; }
+ } else run(document.getElementById("builtin").textContent);
+ /* دریافت نسخه‌ی جدید برای اجرای بعدی */
+ if(!window.fetch) return;
+ fetch(URL_APP+"?t="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.text():null; }).then(function(t){
+  var d=t&&parse(t); if(!d || d.version<=window.RC_VERSION || d.version===Number(get("rc_bad")||0)) return;
+  if(!set("rc_app",t)) return;
+  var b=document.createElement("button"); b.className="main"; b.textContent="🔄 نسخه‌ی جدید رسید! برای اجرا بزن";
+  b.style.cssText="position:fixed;top:8px;left:16px;right:16px;width:calc(100% - 32px);max-width:448px;margin:auto;z-index:20";
+  b.onclick=function(){ location.reload(); }; document.body.appendChild(b);
+ }).catch(function(){});
+})();
 </script>
 </body>
 </html>
